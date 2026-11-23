@@ -153,15 +153,16 @@ def update_status_pesanan():
         return
 
     kode_cari = input("Masukkan Kode Order (contoh LD-001): ").strip().upper()
-    target = None
+    nama_cari = input("Masukkan Nama Pemesan: ").strip().lower()
 
+    target = None
     for item in daftar_pesanan:
-        if item["kode"] == kode_cari:
+        if item["kode"] == kode_cari and item["pelanggan"].lower() == nama_cari:
             target = item
             break
 
     if target is None:
-        print(f"Pesanan '{kode_cari}' tidak ditemukan.")
+        print(f"Pesanan dengan kode '{kode_cari}' atas nama '{nama_cari.title()}' tidak ditemukan.")
         return
 
     status_sekarang = target["status"]
