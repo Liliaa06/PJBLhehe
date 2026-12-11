@@ -1,4 +1,6 @@
 # SISTEM KASIR & PELACAKAN LAUNDRY
+from datetime import date, timedelta
+
 LAYANAN = {
     "1": ("Cuci Kering Lipat", 7000, 2),
     "2": ("Cuci Setrika Reguler", 10000, 2),
@@ -6,11 +8,33 @@ LAYANAN = {
     "4": ("Setrika Saja", 6000, 1),
 }
 STATUS = ["Antrian", "Sedang Diproses", "Selesai"]
+HARI = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
+BULAN = ["Januari", "Februari", "Maret", "April", "Mei", "Juni", "Juli",
+         "Agustus", "September", "Oktober", "November", "Desember"]
 daftar_pesanan = []
 
 
 def rp(nominal):
     return f"Rp{nominal:,.0f}".replace(",", ".")
+
+
+def tgl_indo(d):
+    """Contoh hasil: Sabtu, 12 Desember 2026"""
+    return f"{HARI[d.weekday()]}, {d.day} {BULAN[d.month - 1]} {d.year}"
+
+
+def sisa_waktu(p):
+    """Keterangan sisa hari menuju estimasi selesai."""
+    if p["status"] == STATUS[-1]:
+        return "Cucian sudah selesai"
+    sisa = (p["estimasi"] - date.today()).days
+    if sisa > 1:
+        return f"{sisa} hari lagi"
+    if sisa == 1:
+        return "Besok"
+    if sisa == 0:
+        return "Hari ini"
+    return f"Terlambat {-sisa} hari"
 
 
 def cari_pesanan(butuh_nama=False):
@@ -47,15 +71,19 @@ def tambah_pesanan():
     except ValueError:
         return print("Berat harus angka > 0. Dibatalkan.")
 
-    nm_layanan, harga, _ = LAYANAN[kode_layanan]
+    nm_layanan, harga, est_hari = LAYANAN[kode_layanan]
     subtotal = round(berat * harga)
     diskon = round(subtotal * 0.10) if berat >= 5 else 0
     total = subtotal - diskon
     kode = f"LD-{len(daftar_pesanan) + 1:03d}"
 
+    tgl_masuk = date.today()
+    tgl_estimasi = tgl_masuk + timedelta(days=est_hari)
+
     pesanan = {
         "kode": kode, "pelanggan": nama, "layanan": nm_layanan,
         "berat": berat, "total": total, "status": STATUS[0],
+        "masuk": tgl_masuk, "estimasi": tgl_estimasi,
     }
     daftar_pesanan.append(pesanan)
 
@@ -66,6 +94,8 @@ def tambah_pesanan():
           f"{'Pelanggan':<13}: {nama}\n"
           f"{'Layanan':<13}: {nm_layanan}\n"
           f"{'Berat':<13}: {berat} kg\n"
+          f"{'Tgl Masuk':<13}: {tgl_indo(tgl_masuk)}\n"
+          f"{'Est. Selesai':<13}: {tgl_indo(tgl_estimasi)}\n"
           f"{'-' * 38}\n"
           f"{'Subtotal':<13}: {rp(subtotal):>23}\n"
           f"{'Diskon':<13}: {ket_diskon:>23}\n"
@@ -80,7 +110,8 @@ def lihat_semua_pesanan():
     if not daftar_pesanan:
         return print("Belum ada pesanan laundry.")
     for p in daftar_pesanan:
-        print(f"[{p['kode']:<6}] {p['pelanggan']:<10.10} | {p['layanan']:<20} | {p['berat']:<3} kg | {rp(p['total']):<10} | {p['status']}")
+        print(f"[{p['kode']:<6}] {p['pelanggan']:<10.10} | {p['layanan']:<20} | {p['berat']:<3} kg | "
+              f"{rp(p['total']):<10} | Est: {p['estimasi'].strftime('%d-%m-%Y')} | {p['status']}")
 
 
 def lacak_pesanan():
@@ -90,6 +121,8 @@ def lacak_pesanan():
         info_layanan = f"Layanan : {p['layanan']} ({p['berat']} kg)"
         print(f"\nKode\t: {p['kode']:<30} | Pelanggan: {p['pelanggan']}\n"
               f"{info_layanan:<40} | Total: {rp(p['total'])}\n"
+              f"Masuk\t: {tgl_indo(p['masuk'])}\n"
+              f"Estimasi: {tgl_indo(p['estimasi'])} ({sisa_waktu(p)})\n"
               f"Status\t: {p['status']} (Alur: {' -> '.join(STATUS)})")
 
 
