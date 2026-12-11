@@ -19,12 +19,10 @@ def rp(nominal):
 
 
 def tgl_indo(d):
-    """Contoh hasil: Sabtu, 12 Desember 2026"""
     return f"{HARI[d.weekday()]}, {d.day} {BULAN[d.month - 1]} {d.year}"
 
 
 def sisa_waktu(p):
-    """Keterangan sisa hari menuju estimasi selesai."""
     if p["status"] == STATUS[-1]:
         return "Cucian sudah selesai"
     sisa = (p["estimasi"] - date.today()).days
